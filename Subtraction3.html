@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Six-Digit Subtraction with Regrouping</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+    }
+    .problem-container {
+      text-align: center;
+    }
+    .row {
+      display: flex;
+      justify-content: center;
+      margin: 5px 0;
+    }
+    .column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 40px; 
+      margin: 0 2px;
+    }
+    .digit, .textbox {
+      font-size: 28px;
+      text-align: center;
+      margin: 0;
+      cursor: pointer;
+      position: relative;
+    }
+    .digit.crossed::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 100%;
+      border-top: 2px solid red;
+      transform: rotate(-15deg);
+    }
+    .small-top {
+      font-size: 16px;
+      height: 18px;
+      margin-bottom: -5px;
+    }
+    .textbox {
+      font-size: 20px;
+      text-align: center;
+      width: 30px;
+      margin-top: 5px;
+    }
+    .borrow-box {
+      font-size: 14px;
+      text-align: center;
+      width: 30px;
+      margin-bottom: 5px;
+    }
+    .line {
+      border-top: 2px solid black;
+      width: calc(40px * 7 + 2px * 14);
+      margin: 8px auto;
+    }
+    .solution {
+      margin-top: 20px;
+      font-size: 20px;
+    }
+    button {
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="problem-container" id="problem-container">
+    <div class="row" id="borrow-row"></div>
+    <div class="row" id="top-row"></div>
+    <div class="row" id="top-number"></div>
+    <div class="row" id="bottom-row"></div>
+    <div class="line"></div>
+    <div class="row" id="answer-row"></div>
+    <button onclick="generateProblem()">Generate Problem</button>
+    <button onclick="clearBorrows()">Clear Borrows</button>
+    <button onclick="checkAnswer()">Check Answer</button>
+    <div id="solution" class="solution"></div>
+  </div>
+
+  <script>
+    const borrowRow = document.getElementById("borrow-row");
+    const topRow = document.getElementById("top-row");
+    const topNumber = document.getElementById("top-number");
+    const bottomRow = document.getElementById("bottom-row");
+    const answerRow = document.getElementById("answer-row");
+    const solutionDiv = document.getElementById("solution");
+
+    let minuend = [];
+    let subtrahend = [];
+    let correctAnswer = [];
+
+    function generateProblem() {
+      minuend = String(Math.floor(100000 + Math.random() * 900000)).split("").map(Number);
+      subtrahend = String(Math.floor(100000 + Math.random() * 900000)).split("").map(Number);
+      while (parseInt(minuend.join("")) < parseInt(subtrahend.join(""))) {
+        subtrahend = String(Math.floor(100000 + Math.random() * 900000)).split("").map(Number);
+      }
+
+      borrowRow.innerHTML = "";
+      topRow.innerHTML = "";
+      topNumber.innerHTML = "";
+      bottomRow.innerHTML = "";
+      answerRow.innerHTML = "";
+      solutionDiv.innerHTML = "";
+
+      // Extra column for borrow box
+      const colMinusBorrow = document.createElement("div");
+      colMinusBorrow.className = "column";
+      const blankBorrowBox = document.createElement("input");
+      blankBorrowBox.type = "text";
+      blankBorrowBox.maxLength = 2;
+      blankBorrowBox.className = "borrow-box";
+      blankBorrowBox.style.visibility = "hidden"; // hidden by default
+      colMinusBorrow.appendChild(blankBorrowBox);
+      borrowRow.appendChild(colMinusBorrow);
+
+      // Extra column with blank top and minus at bottom
+      const colMinusTopRow = document.createElement("div");
+      colMinusTopRow.className = "column";
+      colMinusTopRow.innerHTML = `<div class="digit small-top"></div>`;
+      topRow.appendChild(colMinusTopRow);
+
+      const colMinusTopNumber = document.createElement("div");
+      colMinusTopNumber.className = "column";
+      const blankDigit = document.createElement("div");
+      blankDigit.className = "digit";
+      blankDigit.textContent = "";
+      colMinusTopNumber.appendChild(blankDigit);
+      topNumber.appendChild(colMinusTopNumber);
+
+      const colMinusBottom = document.createElement("div");
+      colMinusBottom.className = "column";
+      colMinusBottom.innerHTML = `<div class="digit">−</div>`; 
+      bottomRow.appendChild(colMinusBottom);
+
+      const colMinusAnswer = document.createElement("div");
+      colMinusAnswer.className = "column";
+      const blankBox = document.createElement("input");
+      blankBox.type = "text";
+      blankBox.maxLength = 1;
+      blankBox.className = "textbox";
+      colMinusAnswer.appendChild(blankBox);
+      answerRow.appendChild(colMinusAnswer);
+
+      // Original 6-digit columns
+      for (let i = 0; i < 6; i++) {
+        // borrow boxes
+        const colBorrow = document.createElement("div");
+        colBorrow.className = "column";
+        const borrowBox = document.createElement("input");
+        borrowBox.type = "text";
+        borrowBox.maxLength = 2;
+        borrowBox.className = "borrow-box";
+        borrowBox.style.visibility = "hidden"; // hidden by default
+        colBorrow.appendChild(borrowBox);
+        borrowRow.appendChild(colBorrow);
+
+        // top small-top row
+        const colTopRow = document.createElement("div");
+        colTopRow.className = "column";
+        colTopRow.innerHTML = `<div class="digit small-top"></div>`;
+        topRow.appendChild(colTopRow);
+
+        // top number
+        const colTopNumber = document.createElement("div");
+        colTopNumber.className = "column";
+        const digit = document.createElement("div");
+        digit.className = "digit";
+        digit.textContent = minuend[i];
+        digit.onclick = () => digit.classList.toggle("crossed");
+        colTopNumber.appendChild(digit);
+        topNumber.appendChild(colTopNumber);
+
+        // Make borrow box visible only when digit is crossed
+                  digit.onclick = () => {
+                      digit.classList.toggle("crossed");
+                      borrowBox.style.visibility = digit.classList.contains("crossed") ? "visible" :   "hidden";
+                  };
+
+                 colTopNumber.appendChild(digit);
+                 topNumber.appendChild(colTopNumber);
+
+        // bottom number
+        const colBottom = document.createElement("div");
+        colBottom.className = "column";
+        colBottom.innerHTML = `<div class="digit">${subtrahend[i]}</div>`;
+        bottomRow.appendChild(colBottom);
+
+        // answer textbox
+        const colAnswer = document.createElement("div");
+        colAnswer.className = "column";
+        const ansBox = document.createElement("input");
+        ansBox.type = "text";
+        ansBox.maxLength = 1;
+        ansBox.className = "textbox";
+        colAnswer.appendChild(ansBox);
+        answerRow.appendChild(colAnswer);
+      }
+
+      correctAnswer = (parseInt(minuend.join("")) - parseInt(subtrahend.join(""))).toString().split("");
+    }
+
+    function clearBorrows() {
+      Array.from(document.querySelectorAll(".digit")).forEach(d => d.classList.remove("crossed"));
+      Array.from(document.querySelectorAll(".small-top")).forEach(t => t.textContent = "");
+      
+     // Clear and hide borrow boxes
+              Array.from(document.querySelectorAll(".borrow-box")).forEach(b => {
+                  b.value = "";
+                 b.style.visibility = "hidden";
+             });
+}
+
+    function checkAnswer() {
+      const userAnswer = Array.from(answerRow.querySelectorAll("input")).map(input => input.value).join("");
+      if (userAnswer === correctAnswer.join("")) {
+        solutionDiv.innerHTML = "<b>Correct!</b>";
+      } else {
+        showSolution();
+      }
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function showSolution() {
+  let working = [...minuend];
+  let explanation = `<div style="display:inline-block;text-align:center;">`;
+
+  // Top small-top row
+  explanation += `<div class="row">`;
+  explanation += `<div class="column"><div class="digit small-top"></div></div>`; // extra column
+  for (let i = 0; i < 6; i++) {
+    explanation += `<div class="column"><div class="digit small-top" id="top${i}"></div></div>`;
+  }
+  explanation += `</div>`;
+
+  // Top number row
+  explanation += `<div class="row">`;
+  explanation += `<div class="column"><div class="digit"></div></div>`; // blank extra column
+  for (let i = 0; i < 6; i++) {
+    explanation += `<div class="column"><div class="digit" id="orig${i}">${minuend[i]}</div></div>`;
+  }
+  explanation += `</div>`;
+
+  // Bottom number row with minus
+  explanation += `<div class="row">`;
+  explanation += `<div class="column"><div class="digit">−</div></div>`; // minus column
+  for (let i = 0; i < 6; i++) {
+    explanation += `<div class="column"><div class="digit">${subtrahend[i]}</div></div>`;
+  }
+  explanation += `</div>`;
+
+  explanation += `<div class="line"></div>`; // equals line
+
+  // Answer row
+  explanation += `<div class="row">`;
+  explanation += `<div class="column"><div class="digit"></div></div>`; // blank extra column
+  let started = false;
+  for (let i = 0; i < correctAnswer.length; i++) {
+    if (correctAnswer[i] !== "0" || started || i === correctAnswer.length - 1) {
+      started = true;
+      explanation += `<div class="column"><div class="digit">${correctAnswer[i]}</div></div>`;
+    } else {
+      explanation += `<div class="column"><div class="digit"></div></div>`;
+    }
+  }
+  explanation += `</div>`;
+
+  explanation += `</div>`;
+  solutionDiv.innerHTML = explanation;
+
+      // Animate borrows
+      for (let i = 5; i >= 0; i--) {
+        if (working[i] < subtrahend[i]) {
+          let j = i - 1;
+          while (j >= 0 && working[j] === 0) {
+            j--;
+          }
+          if (j >= 0) {
+            const crossed = document.getElementById(`orig${j}`);
+            crossed.classList.add("crossed");
+            document.getElementById(`top${j}`).textContent = working[j] - 1;
+            working[j]--;
+
+            await sleep(600);
+
+            for (let k = j + 1; k <= i; k++) {
+              const orig = document.getElementById(`orig${k}`);
+              orig.classList.add("crossed");
+              document.getElementById(`top${k}`).textContent = working[k] + 10;
+              working[k] += 10;
+              await sleep(600);
+            }
+          }
+        }
+      }
+    }
+
+    generateProblem();
+  </script>
+</body>
+</html>
